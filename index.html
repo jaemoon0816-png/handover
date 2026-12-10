@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인수인계 노트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* 레이아웃: 한 줄 머리글 + 역할 전환 막대 + 노트 한 장(목록 또는 상세)을 가운데 열에 쌓는다 */
+:root{
+  --paper:#f3f5f7; --card:#ffffff; --ink:#172033; --muted:#5b6678; --line:#d9dee5;
+  --accent:#1f6f5c; --accent-ink:#ffffff; --mark:#ffe27a; --mark-ink:#3d3000;
+  --warn:#8a4b00; --warn-bg:#fff1dc; --ok:#17603f; --ok-bg:#e0f3e8; --bad:#a32117; --bad-bg:#fde8e6; --off:#5b6678; --off-bg:#e8ebef;
+  --display:'Gowun Batang','Nanum Myeongjo',serif; --body:'IBM Plex Sans KR','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0f141b; --card:#171e27; --ink:#e8edf3; --muted:#9aa6b6; --line:#2a3441;
+  --accent:#4cc2a3; --accent-ink:#06231b; --mark:#5c4b00; --mark-ink:#ffeaa0;
+  --warn:#f2b45f; --warn-bg:#3a2a10; --ok:#6fd8a4; --ok-bg:#123325; --bad:#ff8b80; --bad-bg:#3d1a17; --off:#9aa6b6; --off-bg:#222b36; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#0f141b; --card:#171e27; --ink:#e8edf3; --muted:#9aa6b6; --line:#2a3441;
+  --accent:#4cc2a3; --accent-ink:#06231b; --mark:#5c4b00; --mark-ink:#ffeaa0;
+  --warn:#f2b45f; --warn-bg:#3a2a10; --ok:#6fd8a4; --ok-bg:#123325; --bad:#ff8b80; --bad-bg:#3d1a17; --off:#9aa6b6; --off-bg:#222b36; color-scheme:dark;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 var(--body)}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 80px}
+header.top{padding:22px 0 12px}
+header.top h1{font:700 28px/1.2 var(--display);margin:0;letter-spacing:-.01em}
+header.top p{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--muted);margin-right:6px;background:var(--card)}
+.rolebar{position:sticky;top:0;z-index:5;background:var(--paper);padding:10px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:8px 14px;cursor:pointer;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.rolebar select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.badge-exp{font-size:12.5px;background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:3px 8px;font-weight:600}
+.tabs{display:flex;gap:4px;margin:16px 0 12px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:9px 14px;cursor:pointer;border-bottom:3px solid transparent;color:var(--muted);font-weight:500}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.count{display:inline-block;min-width:20px;text-align:center;background:var(--accent);color:var(--accent-ink);border-radius:999px;font-size:12px;padding:0 6px;margin-left:5px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.toolbar h2{font:700 19px/1.3 var(--display);margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:14px 16px;margin:0 0 10px}
+.card.locked{border-left-color:var(--off);}
+.card h3{margin:0 0 2px;font-size:16px}
+.meta{color:var(--muted);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--ink);background:var(--card);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:500}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.small{padding:4px 10px;font-size:13px}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.link{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-decoration:underline;font:inherit}
+.pill{display:inline-block;font-size:12.5px;font-weight:600;border-radius:999px;padding:1px 10px}
+.pill.wait{background:var(--warn-bg);color:var(--warn)}
+.pill.done{background:var(--ok-bg);color:var(--ok)}
+.pill.none{background:var(--off-bg);color:var(--off)}
+.pill.late{background:var(--bad-bg);color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{background:var(--mark);color:var(--mark-ink);border-radius:4px;padding:1px 8px;font-size:13px}
+.body-text{white-space:pre-wrap;margin:8px 0}
+.entry{border-top:1px dashed var(--line);padding:10px 0;margin-top:8px}
+.entry .by{font-size:13px;font-weight:600}
+label.f{display:block;font-weight:500;font-size:14px;margin:10px 0 4px}
+textarea,input[type=text]{width:100%;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 11px}
+textarea{min-height:84px;resize:vertical}
+.warnbox{border:1px solid var(--warn);background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;margin:10px 0}
+.errbox{color:var(--bad);font-size:13.5px;margin:6px 0}
+.log{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--muted)}
+.holder{background:var(--mark);color:var(--mark-ink);padding:0 6px;border-radius:3px;font-weight:600}
+.lockmsg{background:var(--off-bg);color:var(--off);border-radius:8px;padding:12px 14px;margin:10px 0;font-weight:500}
+.back{margin:0 0 10px}
+details.tools{margin-top:28px;border:1px dashed var(--muted);border-radius:8px;padding:10px 14px;background:var(--card)}
+details.tools summary{cursor:pointer;font-weight:600}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:8px;max-width:calc(100% - 32px);z-index:20;font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30}
+.modal .box{background:var(--card);border-radius:10px;padding:18px;max-width:440px;width:100%}
+.empty{color:var(--muted);padding:18px 4px}
+@media (max-width:480px){header.top h1{font-size:24px}.seg button{padding:8px 10px}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>인수인계 노트</h1>
+    <p><span class="tag">시제품</span><span class="tag">샘플 데이터</span><span class="tag">실제 로그인 없음</span>동아리 활동 기록 인수인계 지원 서비스</p>
+  </header>
+  <div class="rolebar" id="rolebar"></div>
+  <div id="app"></div>
+  <details class="tools" id="tools"></details>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="modal" hidden></div>
+
+<script>
+(function(){
+'use strict';
+var KEY='handover-proto-v1';
+var CHAIN=['26-1기','25-2기','25-1기','24-2기'];  /* 가장 최근 전임부터 */
+var MAX_HOPS=3;                                     /* FR-02: 3명까지 */
+var DL=3*24*3600*1000;                              /* 답변 기한 3일, 고정 */
+var $=function(s,r){return (r||document).querySelector(s)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+function seed(){
+  return {role:'new',prevIdx:0,seq:1,
+    activities:[
+      {id:'a1',title:'2026 1학기 개강총회',author:'26-1기',period:'2026년 3월',
+       body:'일시 3월 12일 저녁 / 장소 학생회관 2층\n진행 순서: 개회, 임원 소개, 활동 안내, 뒤풀이',
+       missing:['뒤풀이 장소를 정한 이유','참여 인원'],entries:[]},
+      {id:'a2',title:'2025 2학기 장기촬영',author:'25-2기',period:'2025년 10월',
+       body:'도쿄 4박5일 장기촬영. 카메라는 각자 지참했고, 촬영물은 귀국 후 모아서 편집함.',
+       missing:['일자별 참여 인원','숙소를 정한 이유'],entries:[]},
+      {id:'a3',title:'2025 1학기 홈커밍데이',author:'25-1기',period:'2025년 5월',
+       body:'졸업생 초청 행사(1학기 진행). 학생회관 세미나실에서 간담회 후 식사.',
+       missing:['준비한 물품'],entries:[]},
+      {id:'a4',title:'2024 2학기 1박2일 MT',author:'24-2기',period:'2024년 10월',
+       body:'1박2일 MT. 숙소는 가평 펜션. 첫날 레크리에이션, 둘째 날 오전 정리 후 귀가.',
+       missing:['숙소 선정 기준','참여 인원'],entries:[]}
+    ],
+    requests:[]};
+}
+var S=load();
+function load(){try{var t=localStorage.getItem(KEY);if(t){var o=JSON.parse(t);if(o&&o.activities)return o}}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+var UI={view:'list',sel:null,form:null,warn:null,err:null,modal:false};
+
+function now(){return Date.now()}
+function fmt(ms){return new Date(ms).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}
+function remain(ms){var d=ms-now();if(d<=0)return '기한 경과';var h=Math.floor(d/3600000);return h>=24?('남은 시간 '+Math.floor(h/24)+'일 '+(h%24)+'시간'):('남은 시간 '+h+'시간 '+Math.floor((d%3600000)/60000)+'분')}
+function act(id){return S.activities.filter(function(a){return a.id===id})[0]}
+function req(id){return S.requests.filter(function(r){return r.id===id})[0]}
+function me(){return CHAIN[S.prevIdx]}
+function pending(actId){return S.requests.filter(function(r){return r.actId===actId&&r.status==='답변 대기'})}
+
+/* ---------- FR-02: 넘기기 (답변 불가 또는 기한 경과) ---------- */
+function advance(r,reason){
+  r.log.push({at:now(),t:CHAIN[r.idx]+' 전임 운영진: '+reason});
+  if(r.idx+1<MAX_HOPS){
+    r.idx+=1;r.deadline=now()+DL;
+    r.log.push({at:now(),t:CHAIN[r.idx]+' 전임 운영진에게 넘김 (기한 3일)'});
+  }else{
+    r.status='정보 없음';
+    r.log.push({at:now(),t:MAX_HOPS+'명 모두 답변하지 못해 \"정보 없음\"으로 표시'});
+  }
+}
+function tick(){
+  var ch=false;
+  S.requests.forEach(function(r){
+    var guard=0;
+    while(r.status==='답변 대기'&&now()>r.deadline&&guard++<5){advance(r,'답변 기한(3일) 경과');ch=true}
+  });
+  if(ch)save();
+  return ch;
+}
+
+/* ---------- NFR-02: 개인정보 추정 패턴 감지 ---------- */
+function detect(t){
+  var k=[];
+  if(/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/.test(t))k.push('연락처');
+  if(/[\w.+-]+@[\w-]+\.[\w.-]+/.test(t))k.push('이메일');
+  if(/학번\s*[:：]?\s*\d{4,}|(?:^|[^\d])\d{8,9}(?![\d])/.test(t))k.push('학번');
+  if(/이름\s*[:：]\s*[가-힣]{2,4}|(?:김|이|박|최|정|강|조|윤|장|임|한|오|서|신|권|황|안|송|류|전|홍|고|문|양|손|배|백|허|유|남|심|노|하|곽|성|차|주|우|구|민)[가-힣]{2}(?:\s?씨|\s?님|회장|부장|총무|학생)/.test(t))k.push('이름');
+  return k;
+}
+function linkOk(l){return !l||/^https?:\/\/\S+$/i.test(l)}
+
+/* ---------- 화면 ---------- */
+function pill(r){
+  if(r.status==='답변 완료')return '<span class="pill done">답변 완료</span>';
+  if(r.status==='정보 없음')return '<span class="pill none">정보 없음</span>';
+  if(now()>r.deadline)return '<span class="pill late">기한 경과</span>';
+  return '<span class="pill wait">답변 대기</span>';
+}
+function reqCard(r,mode){
+  var a=act(r.actId);
+  var h='<div class="card"><div class="row" style="justify-content:space-between"><strong>'+esc(a.title)+'</strong>'+pill(r)+'</div>';
+  h+='<div class="body-text" style="margin:6px 0">질문: '+esc(r.question)+'</div>';
+  if(r.status==='답변 대기'){
+    h+='<div class="meta">현재 담당자 <span class="holder">'+esc(CHAIN[r.idx])+' 전임 운영진</span> · 기한 '+esc(fmt(r.deadline))+'까지 (3일) · '+esc(remain(r.deadline))+'</div>';
+  }else if(r.status==='정보 없음'){
+    h+='<div class="meta">3명의 전임 운영진이 답변하지 못했습니다.</div>';
+  }else{
+    h+='<div class="meta">답변한 전임 운영진: '+esc(CHAIN[r.idx])+'</div>';
+  }
+  h+='<ol class="log">'+r.log.map(function(l){return '<li>'+esc(fmt(l.at))+' '+esc(l.t)+'</li>'}).join('')+'</ol>';
+  if(mode==='new')h+='<div style="margin-top:8px"><button class="link" data-act="open" data-id="'+a.id+'">활동 기록 열기</button></div>';
+  return h+'</div>';
+}
+function formBlock(kind,id,label,btn){
+  var w=UI.warn&&UI.warn.kind===kind&&UI.warn.id===id?UI.warn:null;
+  var h='<label class="f" for="t-'+kind+'-'+id+'">'+label+'</label>';
+  h+='<textarea id="t-'+kind+'-'+id+'">'+esc(w?w.text:'')+'</textarea>';
+  if(kind!=='ask'){
+    h+='<label class="f" for="l-'+kind+'-'+id+'">참고 링크 (선택, 1개)</label>';
+    h+='<input type="text" id="l-'+kind+'-'+id+'" placeholder="https://" value="'+esc(w?w.link:'')+'">';
+  }
+  if(UI.err&&UI.err.kind===kind&&UI.err.id===id)h+='<div class="errbox">'+esc(UI.err.msg)+'</div>';
+  if(w){
+    h+='<div class="warnbox" role="alert"><strong>개인정보로 보이는 내용이 있습니다 ('+esc(w.kinds.join(', '))+').</strong><br>등록하기 전에 확인하세요. 시스템은 등록을 막지 않고, 등록할지는 작성자가 정합니다.<div class="row" style="margin-top:8px"><button class="btn small" data-act="warn-edit" data-kind="'+kind+'" data-id="'+id+'">수정</button><button class="btn small" data-act="submit-force" data-kind="'+kind+'" data-id="'+id+'">그래도 등록</button></div></div>';
+  }
+  h+='<div class="row" style="margin-top:10px"><button class="btn primary" data-act="submit" data-kind="'+kind+'" data-id="'+id+'">'+btn+'</button>';
+  return h;
+}
+function entriesHTML(a){
+  if(!a.entries.length)return '';
+  return a.entries.map(function(e){
+    return '<div class="entry"><div class="by">'+esc(e.by)+' 전임 운영진 · '+esc(e.kind)+' <span class="meta">'+esc(fmt(e.at))+'</span></div><div class="body-text">'+esc(e.text)+'</div>'+(e.link?'<a href="'+esc(e.link)+'" target="_blank" rel="noopener noreferrer">참고 링크</a>':'')+'</div>';
+  }).join('');
+}
+
+function newList(){
+  var h='<div class="toolbar"><h2>활동 기록</h2><button class="btn" data-act="new-activity" id="btn-new-activity">신규 활동 등록</button></div>';
+  h+=S.activities.map(function(a){
+    var p=pending(a.id).length;
+    return '<div class="card"><h3>'+esc(a.title)+'</h3><div class="meta">'+esc(a.period)+' · '+esc(a.author)+' 작성'+(p?' · <span class="pill wait">요청 중</span>':'')+'</div>'
+      +(a.missing.length?'<div class="chips">'+a.missing.map(function(m){return '<span class="chip">비어 있음: '+esc(m)+'</span>'}).join('')+'</div>':'')
+      +'<button class="link" data-act="open" data-id="'+a.id+'">기록 열기</button></div>';
+  }).join('');
+  return h;
+}
+function newMine(){
+  var rs=S.requests.slice().reverse();
+  if(!rs.length)return '<div class="empty">보낸 요청이 없습니다. 활동 기록을 열어 비어 있는 부분을 요청해 보세요.</div>';
+  return '<div class="toolbar"><h2>내가 보낸 요청</h2></div>'+rs.map(function(r){return reqCard(r,'new')}).join('');
+}
+function newDetail(a){
+  var h='<div class="back"><button class="link" data-act="back">← 목록으로</button></div>';
+  h+='<div class="card"><h3>'+esc(a.title)+'</h3><div class="meta">'+esc(a.period)+' · '+esc(a.author)+' 작성</div><div class="body-text">'+esc(a.body)+'</div>';
+  if(a.missing.length)h+='<div class="chips">'+a.missing.map(function(m){return '<span class="chip">비어 있음: '+esc(m)+'</span>'}).join('')+'</div>';
+  h+=entriesHTML(a)+'</div>';
+  var rs=S.requests.filter(function(r){return r.actId===a.id}).reverse();
+  rs.forEach(function(r){h+=reqCard(r,'detail')});
+  var busy=pending(a.id).length>0;
+  if(UI.form&&UI.form.type==='ask'&&UI.form.actId===a.id){
+    h+='<div class="card">'+formBlock('ask',a.id,'전임 운영진에게 묻고 싶은 내용','요청 보내기')+'<button class="btn" data-act="cancel-form">취소</button></div></div>';
+  }else{
+    h+='<div class="row"><button class="btn primary" data-act="open-ask" data-id="'+a.id+'"'+(busy?' disabled':'')+'>보충 요청</button>'+(busy?'<span class="meta">이미 요청 중입니다. 답변이 오거나 \"정보 없음\"이 되면 다시 요청할 수 있습니다.</span>':'')+'</div>';
+  }
+  return h;
+}
+function prevInbox(){
+  var rs=S.requests.filter(function(r){return r.status==='답변 대기'&&r.idx===S.prevIdx});
+  var h='<div class="toolbar"><h2>받은 요청</h2></div>';
+  if(!rs.length)return h+'<div class="empty">'+esc(me())+' 전임 운영진에게 온 요청이 없습니다.</div>';
+  return h+rs.map(function(r){
+    var a=act(r.actId),own=a.author===me();
+    var c='<div class="card"><div class="row" style="justify-content:space-between"><strong>'+esc(a.title)+'</strong>'+pill(r)+'</div>';
+    c+='<div class="body-text" style="margin:6px 0">질문: '+esc(r.question)+'</div><div class="meta">기한 '+esc(fmt(r.deadline))+'까지 (3일) · '+esc(remain(r.deadline))+'</div>';
+    if(own)c+='<div class="body-text">'+esc(a.body)+'</div>';
+    else c+='<div class="lockmsg">다른 기수가 작성한 기록이라 본문은 가려집니다. 질문만 보고 답변할 수 있습니다.</div>';
+    c+=formBlock('ans',r.id,'답변·보충 내용','등록')+'<button class="btn" data-act="decline" data-id="'+r.id+'">답변 불가</button></div></div>';
+    return c;
+  }).join('');
+}
+function prevList(){
+  var h='<div class="toolbar"><h2>활동 기록</h2><button class="btn" data-act="new-activity" id="btn-new-activity" disabled aria-disabled="true" title="임기가 끝난 계정은 신규 등록할 수 없습니다">신규 활동 등록</button></div>';
+  h+=S.activities.map(function(a){
+    var own=a.author===me();
+    return '<div class="card'+(own?'':' locked')+'"><h3>'+esc(a.title)+'</h3><div class="meta">'+esc(a.period)+' · '+esc(a.author)+' 작성'+(own?' · 내가 쓴 기록':'')+'</div><button class="link" data-act="open" data-id="'+a.id+'">'+(own?'기록 열기':'열어 보기')+'</button></div>';
+  }).join('');
+  return h;
+}
+function prevDetail(a){
+  var own=a.author===me();
+  var h='<div class="back"><button class="link" data-act="back">← 목록으로</button></div>';
+  h+='<div class="card'+(own?'':' locked')+'"><h3>'+esc(a.title)+'</h3><div class="meta">'+esc(a.period)+' · '+esc(a.author)+' 작성</div>';
+  if(!own){h+='<div class="lockmsg" id="lock-msg">열람 권한이 없습니다. 임기가 끝난 전임 운영진은 본인이 작성한 기록만 볼 수 있습니다.</div></div>';return h}
+  h+='<div class="body-text">'+esc(a.body)+'</div>'+entriesHTML(a)+'</div>';
+  if(UI.form&&UI.form.type==='supp'&&UI.form.actId===a.id){
+    h+='<div class="card">'+formBlock('supp',a.id,'보충할 내용','보충 등록')+'<button class="btn" data-act="cancel-form">취소</button></div></div>';
+  }else h+='<button class="btn primary" data-act="open-supp" data-id="'+a.id+'">내 기록 보충하기</button>';
+  return h;
+}
+
+function render(){
+  tick();
+  var rb='<div class="seg" role="group" aria-label="역할 전환"><button data-act="role-new" aria-pressed="'+(S.role==='new')+'">신임 운영진</button><button data-act="role-prev" aria-pressed="'+(S.role==='prev')+'">전임 운영진</button></div>';
+  if(S.role==='prev'){
+    rb+='<label for="prev-idx" class="meta">기수</label><select id="prev-idx" data-act="set-prev">'+CHAIN.map(function(c,i){return '<option value="'+i+'"'+(i===S.prevIdx?' selected':'')+'>'+c+' 전임</option>'}).join('')+'</select><span class="badge-exp">임기 만료 계정</span>';
+  }
+  $('#rolebar').innerHTML=rb;
+  var h='',v=UI.view;
+  if(S.role==='new'){
+    if(v==='detail'&&UI.sel)h=newDetail(act(UI.sel));
+    else{
+      h='<div class="tabs" role="tablist"><button role="tab" data-act="tab" data-v="list" aria-selected="'+(v!=='mine')+'">활동 기록</button><button role="tab" data-act="tab" data-v="mine" aria-selected="'+(v==='mine')+'">내 요청<span class="count">'+S.requests.length+'</span></button></div>';
+      h+=(v==='mine')?newMine():newList();
+    }
+  }else{
+    var n=S.requests.filter(function(r){return r.status==='답변 대기'&&r.idx===S.prevIdx}).length;
+    if(v==='detail'&&UI.sel)h=prevDetail(act(UI.sel));
+    else{
+      h='<div class="tabs" role="tablist"><button role="tab" data-act="tab" data-v="inbox" aria-selected="'+(v!=='list')+'">받은 요청<span class="count">'+n+'</span></button><button role="tab" data-act="tab" data-v="list" aria-selected="'+(v==='list')+'">활동 기록</button></div>';
+      h+=(v==='list')?prevList():prevInbox();
+    }
+  }
+  $('#app').innerHTML=h;
+  var pend=S.requests.filter(function(r){return r.status==='답변 대기'});
+  $('#tools').innerHTML='<summary>시험 도구 (실제 서비스에는 없는 기능)</summary><p class="meta">시제품은 로그인 대신 위의 역할 전환으로 신임·전임 화면을 오갑니다. 3일을 기다릴 수 없어서 기한을 지난 것으로 만드는 버튼을 둡니다.</p>'
+    +(pend.length?pend.map(function(r){return '<div class="row" style="margin:6px 0"><span>'+esc(act(r.actId).title)+' · 담당 '+esc(CHAIN[r.idx])+'</span><button class="btn small" data-act="expire" data-id="'+r.id+'">기한 경과 처리</button></div>'}).join(''):'<div class="meta">대기 중인 요청이 없습니다.</div>')
+    +'<div style="margin-top:10px"><button class="btn small" data-act="reset">샘플 데이터 처음으로</button></div>'
+    +'<p class="meta" style="margin-bottom:0">개인정보 경고는 외부 AI 없이 이 기기 안에서 패턴(연락처, 이메일, 학번, 이름)을 검사합니다. 입력한 내용은 이 브라우저에만 저장됩니다.</p>';
+}
+
+var toastT;
+function toast(m){var t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},3200)}
+function val(id){var e=document.getElementById(id);return e?e.value.trim():''}
+
+/* ---------- 제출 처리 ---------- */
+function submit(kind,id,force){
+  var text=val('t-'+kind+'-'+id),link=kind==='ask'?'':val('l-'+kind+'-'+id);
+  UI.err=null;
+  if(!text){UI.err={kind:kind,id:id,msg:'내용을 입력하세요.'};UI.warn=null;render();return}
+  if(!linkOk(link)){UI.err={kind:kind,id:id,msg:'링크는 http:// 또는 https://로 시작해야 합니다.'};UI.warn={kind:kind,id:id,text:text,link:link,kinds:[]};UI.warn=null;render();var t0=document.getElementById('t-'+kind+'-'+id);if(t0)t0.value=text;var l0=document.getElementById('l-'+kind+'-'+id);if(l0)l0.value=link;return}
+  if(kind!=='ask'&&!force){
+    var ks=detect(text+' '+link);
+    if(ks.length){UI.warn={kind:kind,id:id,text:text,link:link,kinds:ks};render();return}
+  }
+  UI.warn=null;
+  if(kind==='ask'){
+    var key=id+'|'+text;
+    var dup=S.requests.filter(function(r){return r.key===key&&r.status==='답변 대기'})[0];
+    if(dup){toast('같은 요청이 이미 접수되어 있습니다. 새 요청을 만들지 않았습니다.');UI.form=null;render();return}
+    var r={id:'r'+(S.seq++),actId:id,question:text,key:key,idx:0,status:'답변 대기',deadline:now()+DL,log:[]};
+    r.log.push({at:now(),t:'요청 전송. 현재 담당 '+CHAIN[0]+' 전임 운영진, 기한 3일'});
+    S.requests.push(r);UI.form=null;save();toast('요청을 보냈습니다.');render();return;
+  }
+  if(S.role!=='prev'){toast('전임 운영진 화면에서만 할 수 있습니다.');return}
+  if(kind==='ans'){
+    var q=req(id);
+    if(!q||q.status!=='답변 대기'||q.idx!==S.prevIdx){toast('본인에게 온 요청이 아니어서 답변할 수 없습니다.');render();return}
+    act(q.actId).entries.push({by:me(),kind:'답변',text:text,link:link,at:now()});
+    q.status='답변 완료';q.log.push({at:now(),t:me()+' 전임 운영진: 답변 등록'});
+    save();toast('답변을 등록했습니다.');render();return;
+  }
+  if(kind==='supp'){
+    var a=act(id);
+    if(!a||a.author!==me()){toast('본인이 작성한 기록만 보충할 수 있습니다.');render();return}
+    a.entries.push({by:me(),kind:'보충',text:text,link:link,at:now()});
+    UI.form=null;save();toast('보충 내용을 등록했습니다.');render();return;
+  }
+}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-act]');if(!el||el.tagName==='SELECT')return;$('#toast').hidden=true;
+  var a=el.getAttribute('data-act'),id=el.getAttribute('data-id'),kind=el.getAttribute('data-kind');
+  if(el.disabled||el.getAttribute('aria-disabled')==='true')return;
+  UI.err=null;
+  if(a==='role-new'){S.role='new';UI={view:'list',sel:null,form:null,warn:null};save();render()}
+  else if(a==='role-prev'){S.role='prev';UI={view:'inbox',sel:null,form:null,warn:null};save();render()}
+  else if(a==='tab'){UI.view=el.getAttribute('data-v');UI.sel=null;UI.form=null;UI.warn=null;render()}
+  else if(a==='open'){UI.view='detail';UI.sel=id;UI.form=null;UI.warn=null;render();window.scrollTo(0,0)}
+  else if(a==='back'){UI.view=S.role==='new'?'list':'list';UI.sel=null;UI.form=null;UI.warn=null;render()}
+  else if(a==='open-ask'){UI.form={type:'ask',actId:id};UI.warn=null;render()}
+  else if(a==='open-supp'){UI.form={type:'supp',actId:id};UI.warn=null;render()}
+  else if(a==='cancel-form'){UI.form=null;UI.warn=null;render()}
+  else if(a==='submit'){submit(kind,id,false)}
+  else if(a==='submit-force'){submit(kind,id,true)}
+  else if(a==='warn-edit'){var w=UI.warn;UI.warn=null;render();var t=document.getElementById('t-'+kind+'-'+id);if(t){t.value=w?w.text:'';t.focus()}var l=document.getElementById('l-'+kind+'-'+id);if(l&&w)l.value=w.link}
+  else if(a==='decline'){
+    var r=req(id);
+    if(r&&r.status==='답변 대기'&&r.idx===S.prevIdx){advance(r,'답변 불가');save();toast(r.status==='정보 없음'?'마지막 담당자였습니다. 신임 화면에 \"정보 없음\"으로 표시됩니다.':'이전 기수 전임 운영진에게 요청을 넘겼습니다.');render()}
+    else toast('본인에게 온 요청이 아닙니다.');
+  }
+  else if(a==='new-activity'){$('#modal').innerHTML='<div class="modal" id="modal-bg"><div class="box" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt" style="margin-top:0">신규 활동 등록</h3><p>이번 시제품 범위에는 기록 등록(BR-01)이 없습니다. 신임 운영진은 이 버튼을 쓸 수 있고, 임기가 끝난 전임 운영진은 막히는지만 시험합니다.</p><button class="btn primary" data-act="close-modal" id="mclose">닫기</button></div></div>';$('#modal').hidden=false;$('#mclose').focus()}
+  else if(a==='close-modal'){$('#modal').hidden=true;$('#modal').innerHTML=''}
+  else if(a==='expire'){var q=req(id);if(q&&q.status==='답변 대기'){q.deadline=now()-1000;tick();save();toast('기한이 지난 것으로 처리했습니다.');render()}}
+  else if(a==='reset'){S=seed();UI={view:'list',sel:null,form:null,warn:null};save();toast('샘플 데이터를 처음 상태로 되돌렸습니다.');render()}
+});
+document.addEventListener('change',function(ev){
+  var el=ev.target;if(el.id==='prev-idx'){S.prevIdx=+el.value;UI={view:'inbox',sel:null,form:null,warn:null};save();render()}
+});
+setInterval(function(){var a=document.activeElement;if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'))return;if(tick())render()},30000);
+render();
+})();
+</script>
+</body>
+</html>
